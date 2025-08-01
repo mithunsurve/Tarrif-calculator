@@ -52,10 +52,13 @@ export class TariffCalculator {
         if (this.isTimeInRange(timeString, period[0], period[1])) {
           // Check for exclusions in winter
           if (season === 'winter' && period.length > 2) {
-            const exclusion = period[2] as { exclude: { months: string[]; hours: string[] } };
-            if (exclusion.exclude.months.includes(month) && 
-                this.isTimeInRange(timeString, exclusion.exclude.hours[0], exclusion.exclude.hours[1])) {
-              return 'super_off_peak';
+            const thirdElement = period[2];
+            if (typeof thirdElement === 'object' && thirdElement !== null && 'exclude' in thirdElement) {
+              const exclusion = thirdElement as { exclude: { months: string[]; hours: string[] } };
+              if (exclusion.exclude.months.includes(month) && 
+                  this.isTimeInRange(timeString, exclusion.exclude.hours[0], exclusion.exclude.hours[1])) {
+                return 'super_off_peak';
+              }
             }
           }
           return 'off_peak';
@@ -71,10 +74,12 @@ export class TariffCalculator {
         }
       } else {
         // Handle conditional periods (like winter super off-peak)
-        const conditional = period as { only: { months: string[]; hours: string[] } };
-        if (conditional.only.months.includes(month) && 
-            this.isTimeInRange(timeString, conditional.only.hours[0], conditional.only.hours[1])) {
-          return 'super_off_peak';
+        if (typeof period === 'object' && period !== null && 'only' in period) {
+          const conditional = period as { only: { months: string[]; hours: string[] } };
+          if (conditional.only.months.includes(month) && 
+              this.isTimeInRange(timeString, conditional.only.hours[0], conditional.only.hours[1])) {
+            return 'super_off_peak';
+          }
         }
       }
     }
@@ -180,7 +185,7 @@ export class TariffCalculator {
     const demandCharges = peakDemandKw * (nonCoincidentRate + maxOnPeakRate);
 
     // Basic service fees (assuming 0-500 kW range)
-    const basicServiceFees = this.tariffRates.basic_service_fees_usd_month['0_500_kw'].Secondary_Substation;
+    const basicServiceFees = this.tariffRates.basic_service_fees_usd_month['0_500_kw'].Secondary_Substation as number;
 
     // Power factor charges (assuming 0.95 power factor)
     const powerFactorCharges = 0; // Simplified - would need power factor data
